@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>돌다리 건너기 게임</title>
+<style>
+body {
+  margin: 0;
+  background: linear-gradient(#aee7ff, #b3e5fc);
+  font-family: "Comic Sans MS", sans-serif;
+  overflow: hidden;
+}
+h1 {
+  text-align: center;
+  margin: 10px;
+  color: #004d40;
+}
+
+/* 게임 영역 */
+#game {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  overflow: hidden;
+  background: linear-gradient(to top, #4fc3f7 60%, #81d4fa);
+}
+
+/* 양쪽 육지 */
+.land {
+  position: absolute;
+  bottom: 0;
+  width: 150px;
+  height: 150px;
+  background: #7cb342;
+  border-top-left-radius: 80px;
+  border-top-right-radius: 80px;
+  z-index: 1;
+}
+#leftLand { left: 0; }
+#rightLand { right: 0; }
+
+/* 아이 캐릭터 */
+#boy {
+  position: absolute;
+  bottom: 130px;
+  left: 60px;
+  width: 60px;
+  height: 110px;
+  transition: left 1s, bottom 0.5s;
+  z-index: 2;
+}
+.boy-head {
+  width: 45px;
+  height: 45px;
+  background: #ffe0b2;
+  border-radius: 50%;
+  border: 2px solid #5d4037;
+  position: relative;
+  left: 7px;
+}
+.eye {
+  width: 6px;
+  height: 6px;
+  background: black;
+  border-radius: 50%;
+  position: absolute;
+  top: 15px;
+}
+.eye.left { left: 10px; }
+.eye.right { right: 10px; }
+.mouth {
+  width: 15px;
+  height: 4px;
+  background: #d84315;
+  border-radius: 2px;
+  position: absolute;
+  bottom: 8px;
+  left: 15px;
+}
+.boy-body {
+  width: 45px;
+  height: 60px;
+  background: #42a5f5;
+  border-radius: 10px;
+  position: relative;
+  top: 5px;
+  left: 7px;
+}
+.pants {
+  width: 45px;
+  height: 20px;
+  background: #1565c0;
+  border-radius: 3px;
+  position: relative;
+  top: 0;
+}
+.leg {
+  width: 10px;
+  height: 20px;
+  background: #5d4037;
+  position: absolute;
+  bottom: -20px;
+  border-radius: 3px;
+  animation: walk 0.6s infinite alternate;
+}
+.leg.left { left: 10px; }
+.leg.right { right: 10px; }
+
+@keyframes walk {
+  0% { transform: rotate(10deg); }
+  100% { transform: rotate(-10deg); }
+}
+
+/* 돌다리 */
+.rock {
+  position: absolute;
+  width: 90px;
+  height: 55px;
+  background: #8d6e63;
+  border-radius: 50% 45% 40% 55%;
+  bottom: 90px;
+  color: white;
+  font-weight: bold;
+  text-align: center;
+  line-height: 55px;
+  cursor: pointer;
+  transition: transform 0.3s, background 0.3s;
+}
+.rock:hover { transform: scale(1.1); }
+.cracked {
+  background: #5d4037;
+  position: relative;
+}
+.cracked::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 55px;
+  background: #3e2723;
+  left: 50%;
+  top: 0;
+  transform: rotate(-15deg);
+}
+
+/* 텍스트, UI */
+#question {
+  text-align: center;
+  font-size: 24px;
+  color: #004d40;
+  margin: 10px;
+}
+#message {
+  text-align: center;
+  font-size: 40px;
+  color: #2e7d32;
+  position: absolute;
+  top: 220px;
+  width: 100%;
+  display: none;
+  font-weight: bold;
+}
+#timer {
+  position: absolute;
+  top: 15px;
+  right: 25px;
+  font-size: 20px;
+  color: #d32f2f;
+  font-weight: bold;
+}
+#restart {
+  position: absolute;
+  top: 290px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #43a047;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 25px;
+  cursor: pointer;
+  display: none;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+<h1>돌다리 건너기 게임</h1>
+<div id="game">
+  <div id="leftLand" class="land"></div>
+  <div id="rightLand" class="land"></div>
+
+  <div id="boy">
+    <div class="boy-head">
+      <div class="eye left"></div>
+      <div class="eye right"></div>
+      <div class="mouth"></div>
+    </div>
+    <div class="boy-body">
+      <div class="pants"></div>
+      <div class="leg left"></div>
+      <div class="leg right"></div>
+    </div>
+  </div>
+
+  <div id="question">단어 뜻을 선택해 돌다리를 건너자!</div>
+  <div id="timer">60</div>
+  <div id="message"></div>
+  <button id="restart">다시 시작</button>
+</div>
+
+<script>
+const wordsPool = [
+  { word: "apple", meaning: "사과", wrong: "바나나" },
+  { word: "dog", meaning: "강아지", wrong: "고양이" },
+  { word: "sun", meaning: "태양", wrong: "달" },
+  { word: "water", meaning: "물", wrong: "불" },
+  { word: "book", meaning: "책", wrong: "연필" },
+  { word: "flower", meaning: "꽃", wrong: "나무" },
+  { word: "car", meaning: "자동차", wrong: "기차" },
+  { word: "bird", meaning: "새", wrong: "물고기" },
+];
+
+let current = 0;
+let time = 60;
+let timer;
+let selectedWords = [];
+
+const question = document.getElementById("question");
+const message = document.getElementById("message");
+const restartBtn = document.getElementById("restart");
+const boy = document.getElementById("boy");
+
+function startGame() {
+  message.style.display = "none";
+  restartBtn.style.display = "none";
+  time = 60;
+  document.getElementById("timer").innerText = time;
+  clearInterval(timer);
+  current = 0;
+  boy.style.left = "60px";
+  boy.style.bottom = "130px";
+  selectedWords = shuffle(wordsPool).slice(0, 6);
+  createRocks();
+  setQuestion();
+  timer = setInterval(() => {
+    time--;
+    document.getElementById("timer").innerText = time;
+    if (time <= 0) gameOver("⏰ 시간 초과!");
+  }, 1000);
+}
+
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+function createRocks() {
+  document.querySelectorAll(".rock").forEach(r => r.remove());
+  for (let col = 0; col < 6; col++) {
+    const xBase = 220 + col * 120;
+    for (let row = 0; row < 2; row++) {
+      const rock = document.createElement("div");
+      rock.className = "rock";
+      rock.style.left = `${xBase}px`;
+      rock.style.bottom = `${90 + row * 80}px`;
+      rock.dataset.col = col;
+      rock.dataset.row = row;
+      rock.addEventListener("click", clickRock);
+      document.getElementById("game").appendChild(rock);
+    }
+  }
+}
+
+function setQuestion() {
+  if (current >= 6) {
+    clearInterval(timer);
+    message.innerText = "🎉 Clear!! 🎉";
+    message.style.display = "block";
+    restartBtn.style.display = "block";
+    return;
+  }
+  const q = selectedWords[current];
+  question.innerText = `영어단어: ${q.word}`;
+  document.querySelectorAll(".rock").forEach(r => r.innerText = "");
+  const correctRow = 1; // 항상 2행줄 (row=1)
+  const correctRock = document.querySelector(`.rock[data-col="${current}"][data-row="${correctRow}"]`);
+  const wrongRock = document.querySelector(`.rock[data-col="${current}"][data-row="${1 - correctRow}"]`);
+  correctRock.innerText = q.meaning;
+  wrongRock.innerText = q.wrong;
+  correctRock.dataset.answer = "true";
+}
+
+function clickRock(e) {
+  const rock = e.currentTarget;
+  const col = parseInt(rock.dataset.col);
+  const correct = rock.dataset.answer === "true";
+  if (col !== current) return;
+
+  // 아이 이동
+  boy.style.left = (rock.offsetLeft + 20) + "px";
+
+  if (correct) {
+    showMessage("Correct!");
+    boy.style.bottom = (rock.offsetTop - 10) + "px";
+    current++;
+    setTimeout(() => setQuestion(), 1000);
+  } else {
+    showMessage("Lose");
+    rock.classList.add("cracked");
+    setTimeout(() => {
+      boy.style.left = (rock.offsetLeft + 20) + "px";
+      boy.style.bottom = "50px";
+      setTimeout(() => gameOver("💦 물에 빠졌어요!"), 1000);
+    }, 800);
+  }
+}
+
+function showMessage(text) {
+  message.innerText = text;
+  message.style.display = "block";
+  setTimeout(() => message.style.display = "none", 800);
+}
+
+function gameOver(text) {
+  clearInterval(timer);
+  message.innerText = text;
+  message.style.display = "block";
+  restartBtn.style.display = "block";
+}
+
+restartBtn.addEventListener("click", startGame);
+startGame();
+</script>
+</body>
+</html>
